@@ -1,0 +1,150 @@
+﻿@model TeamPlanner.ViewComponents.UserProfileViewModel
+@inject TeamPlanner.Core.Services.LanguageService ls
+
+<div class="user-profile-component">
+    <!-- The Circular Trigger Button -->
+    <button class="profile-trigger-btn" aria-haspopup="true" aria-expanded="false">
+        <img src="@Model.ImageUrl" alt="Profile" class="profile-circle-img" />
+    </button>
+
+    <!-- The Dropdown Menu -->
+    <div class="profile-dropdown-menu">
+        <div class="dropdown-header">
+            <img src="@Model.ImageUrl" alt="Profile" class="dropdown-header-img" />
+            <div class="dropdown-header-text">
+                <span class="user-name">@Model.Name</span>
+                <span class="user-email">@Model.Email</span>
+            </div>
+        </div>
+
+        <div class="dropdown-divider"></div>
+
+        <ul class="dropdown-list">
+            <!-- You can use your LanguageService here too! -->
+            <li><a href="#" class="dropdown-item">@ls.Translate("My Profile")</a></li>
+            <li><a href="#" class="dropdown-item">@ls.Translate("Settings")</a></li>
+            <li class="dropdown-divider"></li>
+            <li>
+                <form method="post" asp-page="/Account/Logout" asp-page-handler="Logout">
+                    <button type="submit" class="dropdown-item logout-item w-100 text-start">@ls.Translate("Sign out")</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<style>
+    .user-profile-component {
+        position: relative;
+        display: inline-block;
+    }
+
+    .profile-trigger-btn {
+        background: none;
+        border: 2px solid transparent;
+        border-radius: 50%;
+        cursor: pointer;
+        padding: 0;
+        transition: border-color 0.2s ease;
+        outline: none;
+    }
+
+    .profile-trigger-btn:hover { border-color: #dadce0; }
+
+    .profile-circle-img {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: block;
+        object-fit: cover;
+    }
+
+    .profile-dropdown-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0; /* Opens to the left of the button (LTR) */
+        width: 280px;
+        background-color: #ffffff;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        border: 1px solid #e0e0e0;
+        z-index: 1050; /* Higher than Bootstrap navbar */
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-10px);
+        transition: all 0.2s ease;
+    }
+
+    /* Show menu when active */
+    .user-profile-component.is-active .profile-dropdown-menu {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+
+    /* --- RTL SUPPORT FOR ARABIC --- */
+    [dir="rtl"] .profile-dropdown-menu {
+        right: auto;
+        left: 0; /* Opens to the right of the button (RTL) */
+    }
+
+    [dir="rtl"] .dropdown-item {
+        text-align: right;
+    }
+
+    .dropdown-header {
+        display: flex;
+        align-items: center;
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .dropdown-header-img { width: 40px; height: 40px; border-radius: 50%; }
+    .dropdown-header-text { display: flex; flex-direction: column; }
+    .user-name { font-size: 16px; font-weight: 500; color: #202124; }
+    .user-email { font-size: 14px; color: #5f6368; }
+
+    .dropdown-divider { height: 1px; background-color: #e0e0e0; margin: 0; }
+    .dropdown-list { list-style: none; margin: 0; padding: 8px 0; }
+
+    .dropdown-item {
+        display: block;
+        padding: 10px 16px;
+        text-decoration: none;
+        color: #202124;
+        font-size: 14px;
+        background: none;
+        border: none;
+        width: 100%;
+        text-align: left;
+    }
+
+    .dropdown-item:hover { background-color: #f1f3f4; }
+    .logout-item { color: #d93025; }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const components = document.querySelectorAll('.user-profile-component');
+
+        components.forEach(component => {
+            const triggerBtn = component.querySelector('.profile-trigger-btn');
+
+            triggerBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                document.querySelectorAll('.user-profile-component.is-active').forEach(openComp => {
+                    if (openComp !== component) openComp.classList.remove('is-active');
+                });
+                component.classList.toggle('is-active');
+            });
+        });
+
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.user-profile-component')) {
+                document.querySelectorAll('.user-profile-component.is-active').forEach(comp => {
+                    comp.classList.remove('is-active');
+                });
+            }
+        });
+    });
+</script>

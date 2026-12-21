@@ -1,0 +1,93 @@
+﻿<!DOCTYPE html>
+@{
+// Read the language cookie to set the HTML direction (RTL for Arabic)
+var currentLang = Context.Request.Cookies["Lang"] ?? "en";
+var htmlDir = currentLang == "ar" ? "rtl" : "ltr";
+}
+<html lang="@currentLang" dir="@htmlDir">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>@ViewData["Title"] - TeamPlanner</title>
+
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/TeamPlanner.styles.css" asp-append-version="true"/>
+</head>
+<body>
+<header>
+    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <div class="container">
+            <!-- Home icon linking to /dashboard -->
+            <a class="navbar-brand d-flex align-items-center gap-1" asp-area="" asp-page="/Dashboard">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-house-door" viewBox="0 0 16 16">
+                    <path d="M8.354 1.146a.5.5 0 0 0-.708 0l-6 6A.5.5 0 0 0 1.5 7.5v7a.5.5 0 0 0 .5.5h4.5a.5.5 0 0 0 .5-.5v-4h2v4a.5.5 0 0 0 .5.5H14a.5.5 0 0 0 .5-.5v-7a.5.5 0 0 0-.146-.354L13 5.793V2.5a.5.5 0 0 0-.5-.5h-1a.5.5 0 0 0-.5.5v1.293L8.354 1.146zM2.5 14V7.707l5.5-5.5 5.5 5.5V14H10v-4a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5v4H2.5z"/>
+                </svg>
+                <span class="d-none d-sm-inline">TeamPlanner</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                    aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+
+                <!-- LEFT SIDE: Regular navigation links -->
+                <ul class="navbar-nav flex-grow-1">
+                    <!-- Home link is now the brand icon above -->
+                </ul>
+
+                <!-- RIGHT SIDE: Language Selector & Profile Menu -->
+                <ul class="navbar-nav ms-auto align-items-center gap-2 flex-row">
+
+                    <!-- Language Selector (Moved here from Login page) -->
+                    <li class="nav-item">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Language selector">
+                            <!-- Removed asp-page so it posts to the CURRENT page -->
+                            <form method="post" asp-page-handler="SetLanguage" class="d-inline">
+                                <input type="hidden" name="lang" value="en"/>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm @(currentLang == "en" ? "active" : "")">EN</button>
+                            </form>
+                            <form method="post" asp-page-handler="SetLanguage" class="d-inline">
+                                <input type="hidden" name="lang" value="tr"/>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm @(currentLang == "tr" ? "active" : "")">TR</button>
+                            </form>
+                            <form method="post" asp-page-handler="SetLanguage" class="d-inline">
+                                <input type="hidden" name="lang" value="ar"/>
+                                <button type="submit" class="btn btn-outline-secondary btn-sm @(currentLang == "ar" ? "active" : "")">AR</button>
+                            </form>
+                        </div>
+                    </li>
+
+                    <!-- Profile ViewComponent (Top Right) -->
+                    <li class="nav-item">
+                        @await Component.InvokeAsync("UserProfile")
+                    </li>
+
+                </ul>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<div class="container">
+    <main role="main" class="pb-3">
+        @RenderBody()
+    </main>
+</div>
+
+<footer class="border-top footer text-muted">
+    <div class="container">
+        &copy; 2026 - TeamPlanner - <a asp-area="" asp-page="/Privacy">Privacy</a>
+    </div>
+</footer>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+
+@await RenderSectionAsync("Scripts", required: false)
+@await RenderSectionAsync("Styles", required: false)
+
+</body>
+</html>

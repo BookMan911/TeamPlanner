@@ -1,0 +1,73 @@
+﻿@page
+@using TeamPlanner.Core.Services
+@model  TeamPlanner.Pages.AdminDashboard
+@inject LanguageService _ls
+@{
+    Model.ReadLanguageFromCookie();
+    ViewData["Title"] = _ls.Translate("Dashboard");
+    Layout = "_Layout";
+    _ls.Select(Model.Lang);
+}
+
+<!-- Font Awesome -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
+
+<!-- Dashboard CSS -->
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true"/>
+
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1>@_ls.Translate("Dashboard")</h1>
+        <p>@_ls.Translate("Select a card to navigate to your desired page")</p>
+    </div>
+
+    <div class="cards-grid">
+        <!-- Card 1: User Management -->
+        <a href="/usermanager" class="card" aria-label="@_ls.Translate("User Management")">
+            <div class="card-icon-wrapper">
+                <i class="fas fa-users-cog"></i>
+            </div>
+            <h2 class="card-title">@_ls.Translate("User Management")</h2>
+            <p class="card-description">@_ls.Translate("Manage accounts, roles, and permissions efficiently.")</p>
+            <span class="card-arrow">
+                @_ls.Translate("Manage") <i class="fas fa-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Card 2: Tasks Management -->
+        <a href="/taskmanager" class="card" aria-label="@_ls.Translate("Tasks Management")">
+            <div class="card-icon-wrapper">
+                <i class="fas fa-tasks"></i>
+            </div>
+            <h2 class="card-title">@_ls.Translate("Tasks Management")</h2>
+            <p class="card-description">@_ls.Translate("Create, assign, and track tasks across your team.")</p>
+            <span class="card-arrow">
+                @_ls.Translate("View tasks") <i class="fas fa-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Card 3: Project Management -->
+        <a href="/projectmanager" class="card" aria-label="@_ls.Translate("Project Management")">
+            <div class="card-icon-wrapper">
+                <i class="fas fa-project-diagram"></i>
+            </div>
+            <h2 class="card-title">@_ls.Translate("Project Management")</h2>
+            <p class="card-description">@_ls.Translate("Track progress, deadlines, and team collaboration.")</p>
+            <span class="card-arrow">
+                @_ls.Translate("View projects") <i class="fas fa-arrow-right"></i>
+            </span>
+        </a>
+
+        <!-- Card 4: Updates -->
+        <a href="/Updates" class="card" aria-label="@_ls.Translate("Updates")">
+            <div class="card-icon-wrapper">
+                <i class="fas fa-bell"></i>
+            </div>
+            <h2 class="card-title">@_ls.Translate("Updates")</h2>
+            <p class="card-description">@_ls.Translate("Stay informed with the latest news and system changes.")</p>
+            <span class="card-arrow">
+                @_ls.Translate("View updates") <i class="fas fa-arrow-right"></i>
+            </span>
+        </a>
+    </div>
+</div>

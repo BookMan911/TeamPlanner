@@ -1,0 +1,64 @@
+﻿@page "/"
+
+@using TeamPlanner.Core.Services
+             
+@model YourApp.Pages.LoginModel
+@inject LanguageService ls
+@{
+    Model.ReadLanguageFromCookie();
+    ViewData["Title"] = "Login";
+    Layout = "_Layout";
+    ls.Select(Model.Lang);
+}
+
+<div class="container mt-4">
+     
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            
+            <!-- Language buttons in top right -->
+            <div class="d-flex justify-content-end mb-3">
+                @*<div class="btn-group" role="group" aria-label="Language selector">
+                    <form method="post" asp-page-handler="SetLanguage" class="d-inline">
+                        <input type="hidden" name="lang" value="en"/>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm @(Model.Lang == "en" ? "active" : "")">English</button>
+                    </form>
+                    <form method="post" asp-page-handler="SetLanguage" class="d-inline">
+                        <input type="hidden" name="lang" value="tr"/>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm @(Model.Lang == "tr" ? "active" : "")">Turkyie</button>
+                    </form>
+                    <form method="post" asp-page-handler="SetLanguage" class="d-inline">
+                        <input type="hidden" name="lang" value="ar"/>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm @(Model.Lang == "ar" ? "active" : "")">العربيه</button>
+                    </form>
+
+                </div>*@
+                 
+            </div>
+
+            <h2 class="mb-3">@ls.Translate("login")</h2>
+
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Login.UserName" class="form-label">@ls.Translate("User Name")</label>
+                    <input asp-for="Login.UserName" class="form-control" type="text"/>
+                    <span asp-validation-for="Login.UserName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Login.Password" class="form-label">@ls.Translate("Password")</label>
+                    <input asp-for="Login.Password" class="form-control" type="password"/>
+                    <span asp-validation-for="Login.Password" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">@ls.Translate("login")</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

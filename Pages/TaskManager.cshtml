@@ -1,0 +1,546 @@
+﻿@page "/taskmanager"
+@model TeamPlanner.UI.Pages.TaskManagerModel
+@using TeamPlanner.Core
+@using TeamPlanner.Core.Services
+@inject LanguageService LanguageService
+@{
+    
+    Model.ReadLanguageFromCookie();
+    LanguageService.Select(Model.Lang);
+    Layout = "_Layout";
+}
+<div class="task-manager-container">
+    <div class="header-section">
+        <h1 class="page-title">@await LanguageService.TranslateAsync("Task Manager")</h1>
+        <button class="btn btn-primary btn-add-task" onclick="openAddModal()">
+            <span class="btn-icon">+</span> @await LanguageService.TranslateAsync("Add Task")
+        </button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+    <div class="alert alert-danger">
+        @Model.ErrorMessage
+    </div>
+    }
+
+    <div class="tasks-grid">
+        @if (Model.Tasks == null || !Model.Tasks.Any())
+        {
+        <div class="empty-state">
+            <p>@await LanguageService.TranslateAsync("No tasks found. Create your first task!")</p>
+        </div>
+        }
+        else
+        {
+        @foreach (var task in Model.Tasks)
+        {
+        <div class="task-card @Model.GetPriorityClass(task.PriorityLevel) @Model.GetStateClass(task.TaskState)">
+            <div class="task-card-header">
+                <div class="task-priority-badge">
+                    @await LanguageService.TranslateAsync(task.PriorityLevel.ToString())
+                </div>
+                <div class="task-state-badge">
+                    @await LanguageService.TranslateAsync(task.TaskState.ToString())
+                </div>
+            </div>
+            <div class="task-card-body">
+                <div class="task-content">
+                    @task.Content
+                </div>
+                <div class="task-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">@await LanguageService.TranslateAsync("Assigned To")</span>
+                        <span class="meta-value">@Model.GetUserName(task.UserGuid)</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">@await LanguageService.TranslateAsync("Project")</span>
+                        <span class="meta-value">@Model.GetProjectName(task.ProjectGuid)</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">@await LanguageService.TranslateAsync("Deadline")</span>
+                        <span class="meta-value">@Model.FormatDeadline(task.DeadLine)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="task-card-footer">
+                <button class="btn btn-sm btn-edit"
+                        onclick="openEditModal('@task.Guid')">
+                    @await LanguageService.TranslateAsync("Edit")
+                </button>
+                <form method="post" asp-page-handler="Delete" asp-route-guid="@task.Guid" style="display:inline;">
+                    <button type="submit" class="btn btn-sm btn-delete">
+                        @await LanguageService.TranslateAsync("Delete")
+                    </button>
+                </form>
+            </div>
+        </div>
+        }
+        }
+    </div>
+
+    <!-- Add / Edit Modal -->
+    <div class="modal-overlay" id="taskModal" style="display:none;">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2 id="modalTitle">@await LanguageService.TranslateAsync("Add Task")</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form method="post" asp-page-handler="Save">
+                <input type="hidden" name="Guid" id="taskGuid" />
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>@await LanguageService.TranslateAsync("Content")</label>
+                        <textarea class="form-control" name="Content" id="taskContent" rows="3"
+                                  placeholder="@await LanguageService.TranslateAsync("Enter task description")"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>@await LanguageService.TranslateAsync("Priority")</label>
+                            <select class="form-control" name="PriorityLevel" id="taskPriority">
+                                @foreach (var level in Enum.GetValues<PriorityLevel>())
+                                {
+                                <option value="@level">@await LanguageService.TranslateAsync(level.ToString())</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>@await LanguageService.TranslateAsync("State")</label>
+                            <select class="form-control" name="TaskState" id="taskState">
+                                @foreach (var state in Enum.GetValues<TaskState>())
+                                {
+                                <option value="@state">@await LanguageService.TranslateAsync(state.ToString())</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>@await LanguageService.TranslateAsync("Assigned To")</label>
+                            <select class="form-control" name="UserGuid" id="taskUser">
+                                <option value="">@await LanguageService.TranslateAsync("Select User")</option>
+                                @foreach (var user in Model.Users)
+                                {
+                                <option value="@user.Guid">@user.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>@await LanguageService.TranslateAsync("Project")</label>
+                            <select class="form-control" name="ProjectGuid" id="taskProject">
+                                <option value="">@await LanguageService.TranslateAsync("Select Project")</option>
+                                @foreach (var project in Model.Projects)
+                                {
+                                <option value="@project.Guid">@project.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>@await LanguageService.TranslateAsync("Deadline (Hours)")</label>
+                            <input type="number" class="form-control" name="DeadlineHours" id="taskDeadline"
+                                   min="0" step="0.5" value="24" />
+                        </div>
+                        <div class="form-group">
+                            <label>@await LanguageService.TranslateAsync("Sort Tag")</label>
+                            <input type="text" class="form-control" name="TaskSortTag" id="taskSortTag"
+                                   placeholder="@await LanguageService.TranslateAsync("Optional tag")" />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">
+                        @await LanguageService.TranslateAsync("Cancel")
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        @await LanguageService.TranslateAsync("Save")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const taskData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+    Model.Tasks.Select(t => new
+    {
+    t.Guid,
+    t.Content,
+    PriorityLevel = t.PriorityLevel.ToString(),
+    TaskState = t.TaskState.ToString(),
+    t.UserGuid,
+    t.ProjectGuid,
+    DeadlineHours = t.DeadLine.TotalHours,
+    t.TaskSortTag
+    })
+    ));
+
+    function openAddModal() {
+        document.getElementById('modalTitle').innerText = '@await LanguageService.TranslateAsync("Add Task")';
+        document.getElementById('taskGuid').value = '';
+        document.getElementById('taskContent').value = '';
+        document.getElementById('taskPriority').value = 'NORMAL';
+        document.getElementById('taskState').value = 'UNDONE';
+        document.getElementById('taskUser').value = '';
+        document.getElementById('taskProject').value = '';
+        document.getElementById('taskDeadline').value = 24;
+        document.getElementById('taskSortTag').value = '';
+        document.getElementById('taskModal').style.display = 'flex';
+    }
+
+    function openEditModal(guid) {
+        const t = taskData.find(x => x.Guid === guid);
+        if (!t) return;
+        document.getElementById('modalTitle').innerText = '@await LanguageService.TranslateAsync("Edit Task")';
+        document.getElementById('taskGuid').value = t.Guid;
+        document.getElementById('taskContent').value = t.Content || '';
+        document.getElementById('taskPriority').value = t.PriorityLevel;
+        document.getElementById('taskState').value = t.TaskState;
+        document.getElementById('taskUser').value = t.UserGuid || '';
+        document.getElementById('taskProject').value = t.ProjectGuid || '';
+        document.getElementById('taskDeadline').value = t.DeadlineHours;
+        document.getElementById('taskSortTag').value = t.TaskSortTag || '';
+        document.getElementById('taskModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('taskModal').style.display = 'none';
+    }
+
+    document.getElementById('taskModal').addEventListener('click', function (e) {
+        if (e.target === this) closeModal();
+    });
+</script>
+
+<style>
+    .task-manager-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .header-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #e0e0e0;
+    }
+
+    .page-title {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #1a1a2e;
+        margin: 0;
+    }
+
+    .btn {
+        padding: 0.6rem 1.2rem;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-size: 0.9rem;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-secondary {
+        background: #e0e0e0;
+        color: #333;
+    }
+
+    .btn-secondary:hover {
+        background: #d0d0d0;
+    }
+
+    .btn-add-task {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1rem;
+        padding: 0.75rem 1.5rem;
+    }
+
+    .btn-icon {
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+
+    .btn-sm {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.8rem;
+    }
+
+    .btn-edit {
+        background: #f0f0f0;
+        color: #333;
+    }
+
+    .btn-edit:hover {
+        background: #e0e0e0;
+    }
+
+    .btn-delete {
+        background: #fee2e2;
+        color: #dc2626;
+    }
+
+    .btn-delete:hover {
+        background: #fecaca;
+    }
+
+    .tasks-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .task-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        border-left: 4px solid #ccc;
+    }
+
+    .task-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .task-card.priority-low { border-left-color: #10b981; }
+    .task-card.priority-normal { border-left-color: #3b82f6; }
+    .task-card.priority-high { border-left-color: #f59e0b; }
+    .task-card.priority-urgent { border-left-color: #ef4444; }
+
+    .task-card-header {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #eee;
+    }
+
+    .task-priority-badge {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 0.25rem 0.6rem;
+        border-radius: 20px;
+        background: #e0e0e0;
+        color: #333;
+    }
+
+    .task-card.priority-low .task-priority-badge { background: #d1fae5; color: #065f46; }
+    .task-card.priority-normal .task-priority-badge { background: #dbeafe; color: #1e40af; }
+    .task-card.priority-high .task-priority-badge { background: #fef3c7; color: #92400e; }
+    .task-card.priority-urgent .task-priority-badge { background: #fee2e2; color: #991b1b; }
+
+    .task-state-badge {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 0.25rem 0.6rem;
+        border-radius: 20px;
+    }
+
+    .state-undone .task-state-badge { background: #f3f4f6; color: #4b5563; }
+    .state-working .task-state-badge { background: #fef3c7; color: #92400e; }
+    .state-done .task-state-badge { background: #d1fae5; color: #065f46; }
+    .state-canceled .task-state-badge { background: #fee2e2; color: #991b1b; }
+
+    .task-card-body {
+        padding: 1rem;
+    }
+
+    .task-content {
+        font-size: 1rem;
+        font-weight: 500;
+        color: #1a1a2e;
+        margin-bottom: 1rem;
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+
+    .task-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .meta-item {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.85rem;
+    }
+
+    .meta-label {
+        color: #6b7280;
+        font-weight: 500;
+    }
+
+    .meta-value {
+        color: #1a1a2e;
+        font-weight: 600;
+    }
+
+    .task-card-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        background: #f8f9fa;
+        border-top: 1px solid #eee;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #6b7280;
+        font-size: 1.1rem;
+        grid-column: 1 / -1;
+    }
+
+    .alert {
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+    }
+
+    .alert-danger {
+        background: #fee2e2;
+        color: #dc2626;
+        border: 1px solid #fecaca;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        padding: 1rem;
+    }
+
+    .modal-content {
+        background: white;
+        border-radius: 16px;
+        width: 100%;
+        max-width: 600px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: modalSlideIn 0.3s ease;
+    }
+
+    @@keyframes modalSlideIn {
+         from { opacity: 0; transform: translateY(-20px); }
+         to { opacity: 1; transform: translateY(0); }
+     }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem 1.5rem;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    .modal-header h2 {
+        margin: 0;
+        font-size: 1.4rem;
+        color: #1a1a2e;
+    }
+
+    .modal-close {
+        background: none;
+        border: none;
+        font-size: 1.8rem;
+        cursor: pointer;
+        color: #6b7280;
+        line-height: 1;
+        padding: 0;
+        transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+        color: #1a1a2e;
+    }
+
+    .modal-body {
+        padding: 1.5rem;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+        flex: 1;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.4rem;
+        font-weight: 600;
+        color: #374151;
+        font-size: 0.9rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.6rem 0.8rem;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        font-family: inherit;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+    }
+
+    .form-row {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .modal-footer {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        padding: 1rem 1.5rem;
+        border-top: 1px solid #e0e0e0;
+        background: #f8f9fa;
+        border-radius: 0 0 16px 16px;
+    }
+
+    @@media (max-width: 640px) {
+        .task-manager-container { padding: 1rem; }
+        .header-section { flex-direction: column; gap: 1rem; align-items: flex-start; }
+        .tasks-grid { grid-template-columns: 1fr; }
+        .form-row { flex-direction: column; gap: 0; }
+    }
+</style>

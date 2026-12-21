@@ -1,0 +1,234 @@
+﻿@page
+@model TeamPlanner.Pages.UserManagerModel
+@using TeamPlanner.Core
+@inject TeamPlanner.Core.Services.LanguageService ls
+@{
+
+    Model.ReadLanguageFromCookie();
+    ls.Select(Model.Lang);
+    ViewData["Title"] = ls.Translate("User Manager");
+    Layout = "_Layout";
+}
+
+<!-- Alerts for Success/Error Messages -->
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>@Model.SuccessMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>@Model.ErrorMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="container-fluid py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">@ls.Translate("User Management")</h2>
+            <p class="text-muted mb-0">@ls.Translate("Manage your team members, roles, and permissions.")</p>
+        </div>
+        @if (Model.CanManageUsers)
+        {
+            <button class="btn btn-primary shadow-sm px-4 py-2" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                <i class="bi bi-person-plus-fill me-2"></i>@ls.Translate("Add New User")
+            </button>
+        }
+    </div>
+
+    <!-- Users Grid -->
+    <div class="row g-4">
+        @if (Model.Users != null && Model.Users.Any())
+        {
+            @foreach (var user in Model.Users)
+            {
+                <div class="col-12 col-md-6 col-lg-4 col-xl-3">
+                    <div class="card h-100 border-0 hover-shadow transition-all bg-white">
+                        <div class="card-body text-center p-4">
+                            <!-- Avatar -->
+                            <div class="avatar-circle mx-auto mb-3" style="background-color: @Model.GetAvatarColor(user.Name); width: 72px; height: 72px; line-height: 72px; border-radius: 50%; color: #fff; font-size: 1.5rem; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                                @Model.GetInitials(user.Name)
+                            </div>
+                            
+                            <!-- User Info -->
+                            <h5 class="card-title fw-bold mb-2">@user.Name</h5>
+                            <div class="mb-3">
+                                <span class="badge bg-@(user.UserType == UserType.ADMIN ? "danger" : user.UserType == UserType.MODERATOR ? "warning text-dark" : "info") rounded-pill px-3 py-2">
+                                    @user.UserType.ToString()
+                                </span>
+                                <span class="badge bg-@(user.UserState == UserState.ACTIVE ? "success" : "secondary") rounded-pill px-3 py-2 ms-1">
+                                    @user.UserState.ToString()
+                                </span>
+                            </div>
+                            <p class="text-muted small mb-3">
+                                <i class="bi bi-calendar3 me-1"></i>
+                                @ls.Translate("Joined:"): @user.CreationDate
+                            </p>
+                            
+                            <!-- Actions -->
+                            @if (Model.CanManageUsers)
+                            {
+                                <div class="d-flex justify-content-center gap-2 mt-auto">
+                                    <button class="btn btn-sm btn-outline-primary flex-fill" data-bs-toggle="modal" data-bs-target="#editUserModal-@user.Guid">
+                                        <i class="bi bi-pencil-fill me-1"></i> @ls.Translate("Edit")
+                                    </button>
+                                    <form method="post" asp-page-handler="DeleteUser" class="flex-fill" onsubmit="return confirm('@ls.Translate("Are you sure you want to permanently delete this user?")');">
+                                        <input type="hidden" name="DeleteUserGuid" value="@user.Guid" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                                            <i class="bi bi-trash-fill me-1"></i> @ls.Translate("Delete")
+                                        </button>
+                                    </form>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edit Modal for specific user -->
+                @if (Model.CanManageUsers)
+                {
+                    <div class="modal fade" id="editUserModal-@user.Guid" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow-lg">
+                                <form method="post" asp-page-handler="EditUser">
+                                    <div class="modal-header bg-light border-0 pb-0">
+                                        <h5 class="modal-title fw-bold">@ls.Translate("Edit User")</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body pt-2">
+                                        <input type="hidden" name="EditUser.Guid" value="@user.Guid" />
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold text-muted small text-uppercase">@ls.Translate("Full Name")</label>
+                                            <input type="text" name="EditUser.Name" class="form-control form-control-lg" value="@user.Name" required />
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold text-muted small text-uppercase">@ls.Translate("Password")</label>
+                                            <input type="password" name="EditUser.Password" class="form-control" placeholder="@ls.Translate("Leave blank to keep current")" />
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label fw-semibold text-muted small text-uppercase">@ls.Translate("Role")</label>
+                                                <select name="EditUser.UserType" class="form-select">
+                                                    @foreach (var type in Enum.GetValues<UserType>())
+                                                    {
+                                                        <option value="@type" selected="@(type == user.UserType)">@type.ToString()</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label class="form-label fw-semibold text-muted small text-uppercase">@ls.Translate("Status")</label>
+                                                <select name="EditUser.UserState" class="form-select">
+                                                    @foreach (var state in Enum.GetValues<UserState>())
+                                                    {
+                                                        <option value="@state" selected="@(state == user.UserState)">@state.ToString()</option>
+                                                    }
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer bg-light border-0">
+                                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">@ls.Translate("Cancel")</button>
+                                        <button type="submit" class="btn btn-primary px-4">@ls.Translate("Save Changes")</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="card border-0 shadow-sm text-center p-5">
+                    <i class="bi bi-people display-1 text-muted"></i>
+                    <h4 class="mt-3 text-muted">@ls.Translate("No Users Found")</h4>
+                    <p class="text-muted">@ls.Translate("Get started by adding your first team member.")</p>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Add User Modal -->
+@if (Model.CanManageUsers)
+{
+    <div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <form method="post" asp-page-handler="AddUser">
+                    <div class="modal-header bg-primary text-white border-0">
+                        <h5 class="modal-title fw-bold"><i class="bi bi-person-plus-fill me-2"></i>@ls.Translate("Add New User")</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted small text-uppercase">@ls.Translate("Full Name")</label>
+                            <input type="text" name="NewUser.Name" class="form-control form-control-lg" value="@Model.NewUser?.Name" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted small text-uppercase">@ls.Translate("Password")</label>
+                            <input type="password" name="NewUser.Password" class="form-control form-control-lg" required />
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold text-muted small text-uppercase">@ls.Translate("Role")</label>
+                                <select name="NewUser.UserType" class="form-select">
+                                    @foreach (var type in Enum.GetValues<UserType>())
+                                    {
+                                        <option value="@type">@type.ToString()</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold text-muted small text-uppercase">@ls.Translate("Status")</label>
+                                <select name="NewUser.UserState" class="form-select">
+                                    @foreach (var state in Enum.GetValues<UserState>())
+                                    {
+                                        <option value="@state">@state.ToString()</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light border-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">@ls.Translate("Cancel")</button>
+                        <button type="submit" class="btn btn-primary px-4">@ls.Translate("Create User")</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Custom Styles for UI/UX -->
+<style>
+    .hover-shadow {
+        transition: all 0.3s cubic-bezier(.25,.8,.25,1);
+    }
+    .hover-shadow:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 12px 20px rgba(0,0,0,0.08) !important;
+    }
+    .transition-all {
+        transition: all 0.3s ease;
+    }
+    .avatar-circle {
+        transition: transform 0.3s ease;
+    }
+    .card:hover .avatar-circle {
+        transform: scale(1.05);
+    }
+    .badge {
+        font-weight: 500;
+        letter-spacing: 0.5px;
+    }
+</style>

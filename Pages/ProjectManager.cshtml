@@ -1,0 +1,184 @@
+﻿@page
+@model TeamPlanner.Web.Pages.ProjectManagerModel
+@inject TeamPlanner.Core.Services.LanguageService ls
+@{
+    Model.ReadLanguageFromCookie();
+    ViewData["Title"] = ls.Translate("Project Manager");
+    ls.Select("ar");
+    ls.Select(Model.Lang);
+    Layout = "_Layout";
+}
+
+<!-- Include Bootstrap 5 & Bootstrap Icons if not already in your _Layout.cshtml -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+
+<div class="container mt-4 mb-5">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold text-primary">
+            <i class="bi bi-kanban"></i> @ls.Translate("Project Manager")
+        </h2>
+        <button class="btn btn-primary shadow-sm" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+            <i class="bi bi-plus-circle me-1"></i> @ls.Translate("Add Project")
+        </button>
+    </div>
+
+    <!-- Alerts -->
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i> @Model.SuccessMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> @Model.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Projects Table Card -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">@ls.Translate("Name")</th>
+                        <th>@ls.Translate("Description")</th>
+                        <th>@ls.Translate("Creation Date")</th>
+                        <th>@ls.Translate("Deadline (Days)")</th>
+                        <th class="text-end pe-4">@ls.Translate("Actions")</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @if (Model.Projects != null && Model.Projects.Any())
+                    {
+                        foreach (var project in Model.Projects)
+                        {
+                            <tr>
+                                <td class="ps-4 fw-semibold">@project.Name</td>
+                                <td class="text-muted">@(string.IsNullOrEmpty(project.Description) ? "-" : project.Description)</td>
+                                <td>
+                                    <small class="text-secondary">@project.CreationDate</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info text-dark rounded-pill">
+                                        @project.DeadLine.Days @ls.Translate("Days")
+                                    </span>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-outline-primary me-2"
+                                            data-bs-toggle="modal" data-bs-target="#editProjectModal"
+                                            onclick="setEditProject('@project.Guid', '@project.Name', '@project.Description', '@project.DeadLine.Days')">
+                                        <i class="bi bi-pencil-fill"></i> @ls.Translate("Edit")
+                                    </button>
+                                    <form method="post" asp-page-handler="Remove" class="d-inline"
+                                          onsubmit="return confirm('@ls.Translate("Are you sure you want to remove this project?")');">
+                                        <input type="hidden" name="guid" value="@project.Guid"/>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash-fill"></i> @ls.Translate("Remove")
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-5">
+                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                @ls.Translate("No projects found. Click 'Add Project' to create one.")
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Project Modal -->
+<div class="modal fade" id="addProjectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" asp-page-handler="Add">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="bi bi-plus-circle me-2"></i>@ls.Translate("Add New Project")
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@ls.Translate("Project Name")</label>
+                        <input type="text" class="form-control" asp-for="NewProject.Name" required placeholder="@ls.Translate("Enter project name")"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@ls.Translate("Description")</label>
+                        <textarea class="form-control" asp-for="NewProject.Description" rows="3" placeholder="@ls.Translate("Enter project description")"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@ls.Translate("Deadline (Days)")</label>
+                        <input type="number" class="form-control" asp-for="NewProjectDeadlineDays" min="0" placeholder="0"/>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@ls.Translate("Cancel")</button>
+                    <button type="submit" class="btn btn-primary">@ls.Translate("Save Project")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Project Modal -->
+<div class="modal fade" id="editProjectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form method="post" asp-page-handler="Edit">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">
+                        <i class="bi bi-pencil-fill me-2"></i>@ls.Translate("Edit Project")
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <input type="hidden" asp-for="EditProject.Guid" id="editGuid"/>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@ls.Translate("Project Name")</label>
+                        <input type="text" class="form-control" asp-for="EditProject.Name" id="editName" required/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@ls.Translate("Description")</label>
+                        <textarea class="form-control" asp-for="EditProject.Description" id="editDescription" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">@ls.Translate("Deadline (Days)")</label>
+                        <input type="number" class="form-control" asp-for="EditProjectDeadlineDays" id="editDeadline" min="0"/>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@ls.Translate("Cancel")</button>
+                    <button type="submit" class="btn btn-warning text-dark">@ls.Translate("Update Project")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Helper to populate the Edit Modal with selected project data
+    function setEditProject(guid, name, description, deadline) {
+        document.getElementById('editGuid').value = guid;
+        document.getElementById('editName').value = name;
+        document.getElementById('editDescription').value = description;
+        document.getElementById('editDeadline').value = deadline;
+    }
+</script>
