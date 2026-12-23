@@ -13,19 +13,18 @@
             <img src="@Model.ImageUrl" alt="Profile" class="dropdown-header-img" />
             <div class="dropdown-header-text">
                 <span class="user-name">@Model.Name</span>
-                <span class="user-email">@Model.Email</span>
+                <span class="user-email">@Model.Type</span>
             </div>
         </div>
 
         <div class="dropdown-divider"></div>
 
         <ul class="dropdown-list">
-            <!-- You can use your LanguageService here too! -->
-            <li><a href="#" class="dropdown-item">@ls.Translate("My Profile")</a></li>
-            <li><a href="#" class="dropdown-item">@ls.Translate("Settings")</a></li>
+            @*<li><a href="#" class="dropdown-item">@ls.Translate("My Profile")</a></li>*@
+            @*<li><a href="#" class="dropdown-item">@ls.Translate("Settings")</a></li>*@
             <li class="dropdown-divider"></li>
             <li>
-                <form method="post" asp-page="/Account/Logout" asp-page-handler="Logout">
+                <form method="post" asp-page-handler="Logout">
                     <button type="submit" class="dropdown-item logout-item w-100 text-start">@ls.Translate("Sign out")</button>
                 </form>
             </li>
@@ -34,9 +33,11 @@
 </div>
 
 <style>
+    /* Compact wrapper — the navbar is the toolbar, not this component */
     .user-profile-component {
         position: relative;
-        display: inline-block;
+        display: inline-flex;
+        align-items: center;
     }
 
     .profile-trigger-btn {
@@ -47,6 +48,10 @@
         padding: 0;
         transition: border-color 0.2s ease;
         outline: none;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
     .profile-trigger-btn:hover { border-color: #dadce0; }
@@ -59,38 +64,36 @@
         object-fit: cover;
     }
 
+    /* Dropdown anchored to the trigger, opening toward the inside of the navbar */
     .profile-dropdown-menu {
         position: absolute;
         top: calc(100% + 8px);
-        right: 0; /* Opens to the left of the button (LTR) */
+        right: 0;                 /* LTR: align dropdown's right edge with button's right edge */
         width: 280px;
         background-color: #ffffff;
         border-radius: 8px;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         border: 1px solid #e0e0e0;
-        z-index: 1050; /* Higher than Bootstrap navbar */
+        z-index: 1050;
         opacity: 0;
         visibility: hidden;
         transform: translateY(-10px);
         transition: all 0.2s ease;
     }
 
-    /* Show menu when active */
     .user-profile-component.is-active .profile-dropdown-menu {
         opacity: 1;
         visibility: visible;
         transform: translateY(0);
     }
 
-    /* --- RTL SUPPORT FOR ARABIC --- */
+    /* RTL: mirror the dropdown to the left edge of the button */
     [dir="rtl"] .profile-dropdown-menu {
         right: auto;
-        left: 0; /* Opens to the right of the button (RTL) */
+        left: 0;
     }
 
-    [dir="rtl"] .dropdown-item {
-        text-align: right;
-    }
+    [dir="rtl"] .dropdown-item { text-align: right; }
 
     .dropdown-header {
         display: flex;

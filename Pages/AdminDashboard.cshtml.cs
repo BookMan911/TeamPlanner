@@ -1,6 +1,7 @@
 ﻿ 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using TeamPlanner.Core;
 
 namespace TeamPlanner.Pages;
 
@@ -14,6 +15,11 @@ public class AdminDashboard : PageModel
         return Page();
     }
     public string? Lang { get; set; }
+    public IActionResult OnPostLogout()
+    {
+        Response.Cookies.Delete(LoginHelper.LoginCookiesKey);
+        return RedirectToPage("Login");
+    }
     public string ReadLanguageFromCookie()
     {
         if (Request.Cookies.TryGetValue("lang", out var value) && !string.IsNullOrEmpty(value))

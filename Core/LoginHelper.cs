@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc.RazorPages;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using TeamPlanner.Core.Services;
 
 namespace TeamPlanner.Core;
@@ -70,6 +71,29 @@ public class LoginHelper
 
         }
     }
+    
+    public static Tuple<Exception?, JLoginToken?> GetLoginTokenByCookies(ViewComponent component,TeamPlannerService planner)
+    {
+        try
+        {
+
+            if (component.Request.Cookies.TryGetValue(LoginHelper.LoginCookiesKey, out var value) && !string.IsNullOrEmpty(value))
+            {
+
+                     
+                var token = planner.GetLoginTokenByTokenText(value);
+                return token;
+            }
+
+            throw new Exception("No Saved Login Cookies Found");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return new(e,null);
+
+        }
+    }
 
     public static Tuple<Exception?, JLoginToken?> GetLoginTokenSessionID(PageModel page,TeamPlannerService planner)
     {
@@ -77,6 +101,28 @@ public class LoginHelper
         {
 
             if (page.Request.Cookies.TryGetValue(LoginHelper.LoginSessionID, out var value) && !string.IsNullOrEmpty(value))
+            {
+
+                     
+                var token = planner.GetLoginTokenBySessionID(value);
+                return token;
+            }
+
+            throw new Exception("No Saved Login Cookies Found");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return new(e,null);
+
+        }
+    }
+    public static Tuple<Exception?, JLoginToken?> GetLoginTokenSessionID(ViewComponent component,TeamPlannerService planner)
+    {
+        try
+        {
+
+            if (component.Request.Cookies.TryGetValue(LoginHelper.LoginSessionID, out var value) && !string.IsNullOrEmpty(value))
             {
 
                      

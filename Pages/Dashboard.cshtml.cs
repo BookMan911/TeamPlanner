@@ -13,6 +13,11 @@ public class Dashboard : PageModel
         this._planner = plannerService;
     }
 
+    public IActionResult OnPostLogout()
+    {
+        Response.Cookies.Delete(LoginHelper.LoginCookiesKey);
+        return RedirectToPage("Login");
+    }
     public IActionResult OnGet()
     {
         var (tokenErr, token) = LoginHelper.GetLoginTokenSessionID(this, _planner);

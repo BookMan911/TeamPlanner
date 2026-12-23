@@ -48,6 +48,11 @@ public class UserManagerModel : PageModel
         // Redirect back to the same page so the UI reloads with the new language
         return RedirectToPage();
     }
+    public IActionResult OnPostLogout()
+    {
+        Response.Cookies.Delete(LoginHelper.LoginCookiesKey);
+        return RedirectToPage("Login");
+    }
     private void LoadUsers()
     {
         try

@@ -1,0 +1,235 @@
+﻿@page
+@using TeamPlanner.Core
+@using TeamPlanner.Core.Services
+@model TeamPlanner.Pages.AdminUpdates
+@inject LanguageService _ls
+@{
+Model.ReadLanguageFromCookie();
+ViewData["Title"] = _ls.Translate("Updates");
+Layout = "_Layout";
+_ls.Select(Model.Lang ==null ? "en" :Model.Lang );
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
+<link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true"/>
+
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <h1>@_ls.Translate("Updates")</h1>
+        <p>@_ls.Translate("View and filter all system notifications")</p>
+    </div>
+
+    <form method="get" class="filter-form">
+        <div class="filter-group">
+            <label for="typeFilter">@_ls.Translate("Type")</label>
+            <select id="typeFilter" name="TypeFilter" class="form-control">
+                <option value="">@_ls.Translate("All")</option>
+                @foreach (var t in new[] { "Task Add", "Task State Update", "Task Edit", "Report Add" })
+                {
+                <option value="@t" selected="@(Model.TypeFilter == t)">@_ls.Translate(t)</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="userFilter">@_ls.Translate("User")</label>
+            <select id="userFilter" name="UserFilter" class="form-control">
+                <option value="">@_ls.Translate("All")</option>
+                @foreach (var u in Model.Users)
+                {
+                <option value="@u.Guid" selected="@(Model.UserFilter == u.Guid)">@u.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="seenFilter">@_ls.Translate("Seen")</label>
+            <select id="seenFilter" name="SeenFilter" class="form-control">
+                <option value="">@_ls.Translate("All")</option>
+                <option value="true" selected="@(Model.SeenFilter == "true")">@_ls.Translate("Seen")</option>
+                <option value="false" selected="@(Model.SeenFilter == "false")">@_ls.Translate("Unseen")</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-filter"></i> @_ls.Translate("Filter")
+        </button>
+        <a href="/AdminUpdates" class="btn btn-secondary">
+            <i class="fas fa-times"></i> @_ls.Translate("Clear")
+        </a>
+    </form>
+
+    <div class="notifications-list">
+        @if (Model.Notifications.Count == 0)
+        {
+        <p class="empty-message">@_ls.Translate("No notifications found")</p>
+        }
+        else
+        {
+        <table class="notifications-table">
+            <thead>
+            <tr>
+                <th>@_ls.Translate("Date")</th>
+                <th>@_ls.Translate("Type")</th>
+                <th>@_ls.Translate("Content")</th>
+                <th>@_ls.Translate("Target User")</th>
+                <th>@_ls.Translate("Target Type")</th>
+                <th>@_ls.Translate("Seen")</th>
+                <th>@_ls.Translate("Public")</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var n in Model.Notifications)
+            {
+            var targetUser = Model.Users.FirstOrDefault(u => u.Guid == n.UserTarget);
+            <tr class="@(n.Seen ? "row-seen" : "row-unseen")">
+                <td>@n.Date</td>
+                <td>@_ls.Translate(n.Type ?? "")</td>
+                <td>@n.Content</td>
+                <td>@(targetUser?.Name ?? n.UserTarget)</td>
+                <td>@n.TypeTarget</td>
+                <td>
+                    @if (n.Seen)
+                    {
+                    <span class="badge badge-seen">@_ls.Translate("Seen")</span>
+                    }
+                    else
+                    {
+                    <span class="badge badge-unseen">@_ls.Translate("Unseen")</span>
+                    }
+                </td>
+                <td>
+                    @if (n.IsPublic)
+                    {
+                    <span class="badge badge-public">@_ls.Translate("Public")</span>
+                    }
+                    else
+                    {
+                    <span class="badge badge-private">@_ls.Translate("Private")</span>
+                    }
+                </td>
+            </tr>
+            }
+            </tbody>
+        </table>
+        }
+    </div>
+</div>
+
+<style>
+    .filter-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: flex-end;
+        margin-bottom: 2rem;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .filter-group label {
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .filter-group .form-control {
+        padding: 0.5rem;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        min-width: 160px;
+    }
+
+    .btn {
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .btn-primary {
+        background: #0d6efd;
+        color: #fff;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: #fff;
+        text-decoration: none;
+    }
+
+    .notifications-table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .notifications-table th,
+    .notifications-table td {
+        padding: 0.75rem 1rem;
+        text-align: left;
+        border-bottom: 1px solid #e9ecef;
+        vertical-align: middle;
+    }
+
+    .notifications-table th {
+        background: #f1f3f5;
+        font-weight: 700;
+    }
+
+    .row-unseen {
+        background: #fff8e1;
+    }
+
+    .row-seen {
+        background: #fff;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .badge-seen {
+        background: #d1e7dd;
+        color: #0f5132;
+    }
+
+    .badge-unseen {
+        background: #f8d7da;
+        color: #842029;
+    }
+
+    .badge-public {
+        background: #cfe2ff;
+        color: #084298;
+    }
+
+    .badge-private {
+        background: #e2e3e5;
+        color: #41464b;
+    }
+
+    .empty-message {
+        text-align: center;
+        padding: 2rem;
+        color: #6c757d;
+        font-size: 1.1rem;
+    }
+</style>

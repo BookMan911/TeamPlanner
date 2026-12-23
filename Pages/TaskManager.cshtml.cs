@@ -180,7 +180,11 @@ public class TaskManagerModel : PageModel
         // Redirect back to the same page so the UI reloads with the new language
         return RedirectToPage();
     }
-
+    public IActionResult OnPostLogout()
+    {
+        Response.Cookies.Delete(LoginHelper.LoginCookiesKey);
+        return RedirectToPage("Login");
+    }
     public IActionResult OnPostDelete(string guid)
     {
         try

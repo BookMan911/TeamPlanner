@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using TeamPlanner.Core;
 using TeamPlanner.Core.Services;
 
-namespace  TeamPlanner.Web.Pages;
+namespace TeamPlanner.Web.Pages;
 
 public class UserDashboardModel : PageModel
 {
@@ -17,8 +17,7 @@ public class UserDashboardModel : PageModel
     }
 
     // ---- Current user (resolved from query/session; adapt to your auth) ----
-    [BindProperty(SupportsGet = true)]
-    public string UserGuid { get; set; } = string.Empty;
+    [BindProperty(SupportsGet = true)] public string UserGuid { get; set; } = string.Empty;
 
     public JUser? CurrentUser { get; private set; }
 
@@ -40,7 +39,6 @@ public class UserDashboardModel : PageModel
     // ---- Feedback ----
     [TempData] public string? FlashMessage { get; set; }
     [TempData] public string? FlashError { get; set; }
-
 
 
     public IActionResult OnGet()
@@ -72,89 +70,10 @@ public class UserDashboardModel : PageModel
 
         var all = _planner.GetAllTasksNotNull();
 
-      //  Console.WriteLine("TASKS SIZE=" + all.Count);
+       
         var query = all.Where(t => t.UserGuid == CurrentUser?.Guid);
-      //  Console.WriteLine("CURRENT USER "+CurrentUser.Name+" "+CurrentUser.Name);
+      
 
-    if (!string.IsNullOrWhiteSpace(StateFilter) &&
-            Enum.TryParse<TaskState>(StateFilter, true, out var st))
-        {
-            query = query.Where(t => t.TaskState == st);
-        }
-        
-        if (!string.IsNullOrWhiteSpace(ModeratorFilter))
-        {
-            query = query.Where(t => t.ModeratorGuid == ModeratorFilter);
-        }
-        
-        
-        if (DeadlineDaysMin.HasValue)
-        {
-            var min = TimeSpan.FromDays(DeadlineDaysMin.Value);
-            query = query.Where(t => t.DeadLine >= min);
-        }
-
-        if (DeadlineDaysMax.HasValue)
-        {
-            var max = TimeSpan.FromDays(DeadlineDaysMax.Value);
-            query = query.Where(t => t.DeadLine <= max);
-        }
-
-        if (!string.IsNullOrWhiteSpace(SearchText))
-        {
-            var s = SearchText.Trim();
-            query = query.Where(t =>
-                (t.Content?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (t.TaskSortTag?.Contains(s, StringComparison.OrdinalIgnoreCase) ?? false));
-        }
-
-        Tasks = query
-            .OrderBy(t => t.DeadLine)
-            .ThenByDescending(t => t.PriorityLevel)
-            .ToList();
-       // Console.WriteLine("NOW TASKS SIZE="+query.Count());
-        
-        
-        return Page();
-    }
-
-    /*public async Task OnGetAsync()
-    {
-        return;
-     //   await LoadTranslationsAsync();
-
-        /*var userLookup = _planner.GetUserByGuid(UserGuid);
-        CurrentUser = userLookup.Item2;#1#
-
-        var (tokenErr, token) = LoginHelper.GetLoginTokenSessionID(this, _planner);
-        if (tokenErr != null)
-        {
-            RedirectToPage("Login");
-        }
-        /*if (CurrentUser is null)
-        {
-            // Fallback: if no guid supplied, show first user so page is usable in dev.
-          //  var allUsers = _planner.GetAllUsersNotNull();
-          //  CurrentUser = allUsers.FirstOrDefault();
-
-        }#1#
-
-        // Build moderator lookup
-        Moderators = _planner.GetAllUsersNotNull()
-            .Where(u => u.UserType is UserType.MODERATOR or UserType.ADMIN)
-            .ToList();
-
-        foreach (var m in Moderators)
-        {
-            if (!string.IsNullOrWhiteSpace(m.Guid))
-                ModeratorNames[m.Guid!] = m.Name ?? m.Guid!;
-        }
-
-        // Load user's tasks
-        var all = _planner.GetAllTasksNotNull();
-        var query = all.Where(t => t.UserGuid == CurrentUser?.Guid);
-
-        // ---- Apply filters ----
         if (!string.IsNullOrWhiteSpace(StateFilter) &&
             Enum.TryParse<TaskState>(StateFilter, true, out var st))
         {
@@ -166,6 +85,7 @@ public class UserDashboardModel : PageModel
             query = query.Where(t => t.ModeratorGuid == ModeratorFilter);
         }
 
+
         if (DeadlineDaysMin.HasValue)
         {
             var min = TimeSpan.FromDays(DeadlineDaysMin.Value);
@@ -190,7 +110,13 @@ public class UserDashboardModel : PageModel
             .OrderBy(t => t.DeadLine)
             .ThenByDescending(t => t.PriorityLevel)
             .ToList();
-    }*/
+        
+
+
+        return Page();
+    }
+
+  
 
     // ---- Change task state ----
     public async Task<IActionResult> OnPostChangeStateAsync(
@@ -202,7 +128,6 @@ public class UserDashboardModel : PageModel
         var user = userRes.Item2;
         if (user is null)
         {
-            
             return RedirectToPage("Login");
         }
 
@@ -249,6 +174,13 @@ public class UserDashboardModel : PageModel
             DeadlineDaysMax,
             SearchText
         });
+    }
+
+    public IActionResult OnPostLogout()
+    {
+        Console.WriteLine("LOGOUT CALLED");
+        Response.Cookies.Delete(LoginHelper.LoginCookiesKey);
+        return RedirectToPage("Login");
     }
 
     // ---- Add report tied to a task ----

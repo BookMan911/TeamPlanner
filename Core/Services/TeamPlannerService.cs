@@ -12,6 +12,8 @@ public class TeamPlannerService
     private Dictionary<string, JLoginToken> _login_token_by_token_text = new();
     private Dictionary<string, JLoginToken> _login_token_by_seesion_id = new();
     private Dictionary<string, JProject> _projects_by_guid = new();
+    private Dictionary<string, JNotification> _notification_by_guid = new();
+
 
     private Dictionary<string, JReport> _reports_by_guid = new();
 
@@ -27,7 +29,6 @@ public class TeamPlannerService
     {
         Instance = this;
         this._connectionMultiplexer = connectionMultiplexer;
-      
     }
 
     public Exception? LoadFirstRunData()
@@ -61,13 +62,12 @@ public class TeamPlannerService
                 this._login_token_by_token_text[parsed.TokenText] = parsed;
                 this._login_token_by_seesion_id[parsed.SessionID] = parsed;
             }
-            
+
             HashEntry[] projects_entries = db.HashGetAll(RedisHelper.ProjectHashKey);
             foreach (HashEntry entry in projects_entries)
             {
                 var parsed = JsonConvert.DeserializeObject<JProject>(entry.Value);
                 this._projects_by_guid[parsed.Guid] = parsed;
-                
             }
 
             return null;
@@ -84,7 +84,9 @@ public class TeamPlannerService
         string guid = Guid.NewGuid().ToString();
         while (true)
         {
-            if (this._tasks.ContainsKey(guid) || this._users_by_guid.ContainsKey(guid))
+            if (this._tasks.ContainsKey(guid) || this._users_by_guid.ContainsKey(guid) ||
+                this._projects_by_guid.ContainsKey(guid) || this._reports_by_guid.ContainsKey(guid) ||
+                this._login_token_by_guid.ContainsKey(guid) || this._notification_by_guid.ContainsKey(guid))
             {
                 guid = Guid.NewGuid().ToString();
                 continue;
@@ -151,6 +153,23 @@ public class TeamPlannerService
 
             this.NEW_TASK_ADDED?.Invoke(task);
 
+            JNotification notification = new JNotification();
+            notification.Guid = this.getUniqeGuid();
+            notification.IsPublic = false;
+            notification.Date = DateTime.UtcNow.ToString("G");
+            notification.Seen = false;
+            notification.Type = "Task Add";
+            notification.TypeTarget = UserType.USER;
+            notification.UserTarget = user.Guid;
+            notification.Content = $"{moderator.Name} Added Assigned New Task For You ";
+
+
+            Exception ex = this.AddNotification(notification);
+            if (ex != null)
+            {
+                throw ex;
+            }
+
 
             _connectionMultiplexer.GetDatabase()
                 .HashSet(RedisHelper.TasksHashKey, task.Guid, JsonConvert.SerializeObject(task));
@@ -168,10 +187,8 @@ public class TeamPlannerService
     {
         try
         {
-
-
             this._tasks.Remove(guid);
-            
+
             this._connectionMultiplexer.GetDatabase().HashDelete(RedisHelper.TasksHashKey, guid);
 
             return null;
@@ -193,6 +210,59 @@ public class TeamPlannerService
 
             _connectionMultiplexer.GetDatabase()
                 .HashSet(RedisHelper.TasksHashKey, task.Guid, JsonConvert.SerializeObject(task));
+
+
+            JNotification notification = new JNotification();
+            notification.Guid = this.getUniqeGuid();
+            notification.IsPublic = false;
+            notification.Date = DateTime.UtcNow.ToString("G");
+            notification.Seen = false;
+            notification.Type = "Task State Update";
+            notification.TypeTarget = UserType.MODERATOR;
+            notification.UserTarget = moderator.Guid;
+            notification.Content = $"{user.Name} Updated Task State , Click To View";
+            Exception ex = this.AddNotification(notification);
+            if (ex != null)
+            {
+                throw ex;
+            }
+
+            return null;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return e;
+        }
+    }
+    
+    public Exception? EditTask(JUser moderator, JUser user, JTask task)
+    {
+        try
+        {
+            task.UserGuid = user.Guid;
+            task.ModeratorGuid = moderator.Guid;
+            this._tasks[task.Guid] = task;
+
+            _connectionMultiplexer.GetDatabase()
+                .HashSet(RedisHelper.TasksHashKey, task.Guid, JsonConvert.SerializeObject(task));
+
+
+            JNotification notification = new JNotification();
+            notification.Guid = this.getUniqeGuid();
+            notification.IsPublic = false;
+            notification.Date = DateTime.UtcNow.ToString("G");
+            notification.Seen = false;
+            notification.TypeTarget = UserType.USER;
+            notification.UserTarget = user.Guid;
+            notification.Type = "Task Edit";
+            notification.Content = $"{moderator.Name} Edited Your Task , Click To View";
+            Exception ex = this.AddNotification(notification);
+            if (ex != null)
+            {
+                throw ex;
+            }
+
             return null;
         }
         catch (Exception e)
@@ -245,6 +315,7 @@ public class TeamPlannerService
     {
         return this._users_by_guid.Values;
     }
+
     public Exception? RemoveUser(JUser moderator, JUser user)
     {
         try
@@ -284,7 +355,7 @@ public class TeamPlannerService
             {
                 this.RemoveLoginToken(token);
             }
-            
+
             this._connectionMultiplexer.GetDatabase().HashDelete(RedisHelper.UsersHashKey, user.Guid);
 
 
@@ -304,7 +375,7 @@ public class TeamPlannerService
     {
         try
         {
-            Console.WriteLine("New User Added "+user);
+            Console.WriteLine("New User Added " + user);
             if (moderator.UserType != UserType.MODERATOR && moderator.UserType != UserType.ADMIN)
             {
                 throw new Exception("user level doesnt have the permission to add user");
@@ -344,7 +415,6 @@ public class TeamPlannerService
     {
         try
         {
-
             var user = this.GetUserByGuid(guid);
             this._users_by_guid.Remove(guid);
             this._users_by_name.Remove(user.Item2.Name);
@@ -423,8 +493,7 @@ public class TeamPlannerService
         }
     }
 
-    
-   
+
     public Exception? UpdateLoginToken(JLoginToken token)
     {
         try
@@ -441,7 +510,7 @@ public class TeamPlannerService
             {
                 throw ex2;
             }
-           
+
             return null;
         }
         catch (Exception e)
@@ -485,41 +554,38 @@ public class TeamPlannerService
     {
         try
         {
-
-            return new(null,this._login_token_by_guid[guid]);
+            return new(null, this._login_token_by_guid[guid]);
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
-            return new(e,null);
+            return new(e, null);
         }
     }
-    
+
     public Tuple<Exception?, JLoginToken> GetLoginTokenByTokenText(string tokenText)
     {
         try
         {
-
-            return new(null,this._login_token_by_token_text[tokenText]);
+            return new(null, this._login_token_by_token_text[tokenText]);
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
-            return new(e,null);
+            return new(e, null);
         }
     }
-    
+
     public Tuple<Exception?, JLoginToken> GetLoginTokenBySessionID(string sessionid)
     {
         try
         {
-
-            return new(null,this._login_token_by_seesion_id[sessionid]);
+            return new(null, this._login_token_by_seesion_id[sessionid]);
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
-            return new(e,null);
+            return new(e, null);
         }
     }
 
@@ -527,17 +593,16 @@ public class TeamPlannerService
     {
         try
         {
-
             if (user.UserType == UserType.USER)
             {
                 throw new Exception("You Dont Have Pemission To Do This Operation");
-                
             }
 
             if (this._projects_by_guid.ContainsKey(project.Guid))
             {
                 this._projects_by_guid.Remove(project.Guid);
             }
+
             this._connectionMultiplexer.GetDatabase().HashDelete(RedisHelper.ProjectHashKey, project.Guid);
 
             return null;
@@ -548,22 +613,21 @@ public class TeamPlannerService
             return e;
         }
     }
-    public Exception? UpdateProject(JUser user,JProject project)
+
+    public Exception? UpdateProject(JUser user, JProject project)
     {
         try
         {
-
             if (user.UserType == UserType.USER)
             {
                 throw new Exception("You Dont Have Pemission To Do This Operation");
-                
             }
-            
+
 
             this._projects_by_guid[project.Guid] = project;
             _connectionMultiplexer.GetDatabase()
                 .HashSet(RedisHelper.ProjectHashKey, project.Guid, JsonConvert.SerializeObject(project));
-            
+
             return null;
         }
         catch (Exception e)
@@ -577,28 +641,26 @@ public class TeamPlannerService
     {
         try
         {
-
             return new(null, this._projects_by_guid[guid]);
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
-            return new(e,null);
+            return new(e, null);
         }
     }
 
 
-    public Tuple<Exception?, Dictionary<string,JProject>.ValueCollection?> GetAllProjects()
+    public Tuple<Exception?, Dictionary<string, JProject>.ValueCollection?> GetAllProjects()
     {
         try
         {
-
-            return new(null,this._projects_by_guid.Values);
+            return new(null, this._projects_by_guid.Values);
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
-            return new(e,null);
+            return new(e, null);
         }
     }
 
@@ -607,16 +669,15 @@ public class TeamPlannerService
         return this._projects_by_guid.Values;
     }
 
-    public Exception? AddProject(JUser user,JProject project)
+    public Exception? AddProject(JUser user, JProject project)
     {
         try
         {
-
             if (user.UserType == UserType.USER)
             {
                 throw new Exception("You Dont Have Pemission To Do This Operation");
-                
             }
+
 
             this._projects_by_guid[project.Guid] = project;
             _connectionMultiplexer.GetDatabase()
@@ -629,12 +690,11 @@ public class TeamPlannerService
             return e;
         }
     }
+
     public Exception? RemoveProject(string guid)
     {
         try
         {
-
-
             this._projects_by_guid.Remove(guid);
             this._connectionMultiplexer.GetDatabase().HashDelete(RedisHelper.ProjectHashKey, guid);
             return null;
@@ -650,7 +710,6 @@ public class TeamPlannerService
     {
         try
         {
-
             report.Guid = this.getUniqeGuid();
             report.UserGuid = user.Guid;
             report.TaskGuid = task.Guid;
@@ -659,6 +718,28 @@ public class TeamPlannerService
             this._connectionMultiplexer.GetDatabase().HashSet(RedisHelper.ReportHashKey, report.Guid,
                 JsonConvert.SerializeObject(report));
 
+            var (modErr,mod) = this.GetUserByGuid(task.ModeratorGuid);
+            if (modErr != null)
+            {
+                throw modErr;
+            }
+
+            JNotification notification = new JNotification();
+            notification.Guid = this.getUniqeGuid();
+            notification.IsPublic = false;
+            notification.Date = DateTime.UtcNow.ToString("G");
+            notification.Seen = false;
+            notification.Type = "Report Add";
+            notification.TypeTarget = UserType.MODERATOR;
+            notification.UserTarget = mod.Guid;
+            notification.Content = $"{user.Name} Posted New Report On His Task";
+
+
+            Exception ex = this.AddNotification(notification);
+            if (ex != null)
+            {
+                throw ex;
+            }
             return null;
         }
         catch (Exception e)
@@ -675,7 +756,7 @@ public class TeamPlannerService
             report.Guid = this.getUniqeGuid();
             report.UserGuid = user.Guid;
             report.TaskGuid = task.Guid;
-         //   report.Date = DateTime.UtcNow.ToString("G");
+            //   report.Date = DateTime.UtcNow.ToString("G");
             this._reports_by_guid[report.Guid] = report;
             this._connectionMultiplexer.GetDatabase().HashSet(RedisHelper.ReportHashKey, report.Guid,
                 JsonConvert.SerializeObject(report));
@@ -692,7 +773,6 @@ public class TeamPlannerService
     {
         try
         {
-
             this._reports_by_guid.Remove(guid);
             this._connectionMultiplexer.GetDatabase().HashDelete(RedisHelper.ReportHashKey, guid);
             return null;
@@ -708,14 +788,71 @@ public class TeamPlannerService
     {
         try
         {
-
-            return new   (null,this._reports_by_guid[guid]);
+            return new(null, this._reports_by_guid[guid]);
         }
         catch (Exception e)
         {
             Console.WriteLine(e);
-            return new(e,null);
+            return new(e, null);
         }
     }
 
+    public Tuple<Exception?, Dictionary<string, JNotification>.ValueCollection> GetAllNotifications()
+    {
+        try
+        {
+            return new(null, this._notification_by_guid.Values);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return new(e, null);
+        }
+    }
+
+    public Exception? AddNotification(JNotification notification)
+    {
+        try
+        {
+            this._notification_by_guid[notification.Guid] = notification;
+            this._connectionMultiplexer.GetDatabase().HashSet(RedisHelper.NotificationHashKey, notification.Guid,
+                JsonConvert.SerializeObject(notification));
+
+            return null;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return e;
+        }
+    }
+
+    public Exception? RemoveNotification(string guid)
+    {
+        try
+        {
+            this._notification_by_guid.Remove(guid);
+            this._connectionMultiplexer.GetDatabase().HashDelete(RedisHelper.NotificationHashKey, guid);
+
+            return null;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return e;
+        }
+    }
+
+    public Tuple<Exception?, JNotification?> GetNotificationByGuid(string guid)
+    {
+        try
+        {
+            return new(null, this._notification_by_guid[guid]);
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return new(e, null);
+        }
+    }
 }

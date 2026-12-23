@@ -141,6 +141,11 @@ namespace TeamPlanner.Web.Pages
             WriteLanguageCookie("en");
             return "en";
         }
+        public IActionResult OnPostLogout()
+        {
+            Response.Cookies.Delete(LoginHelper.LoginCookiesKey);
+            return RedirectToPage("Login");
+        }
         private void WriteLanguageCookie(string lang)
         {
             var cookieOptions = new CookieOptions
