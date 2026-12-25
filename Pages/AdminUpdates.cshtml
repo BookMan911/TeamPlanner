@@ -74,6 +74,7 @@ _ls.Select(Model.Lang ==null ? "en" :Model.Lang );
                 <th>@_ls.Translate("Target Type")</th>
                 <th>@_ls.Translate("Seen")</th>
                 <th>@_ls.Translate("Public")</th>
+                <th>@_ls.Translate("Actions")</th>
             </tr>
             </thead>
             <tbody>
@@ -104,6 +105,20 @@ _ls.Select(Model.Lang ==null ? "en" :Model.Lang );
                     else
                     {
                     <span class="badge badge-private">@_ls.Translate("Private")</span>
+                    }
+                </td>
+                <td>
+                    @if (!n.Seen)
+                    {
+                    <form method="post" class="mark-seen-form">
+                        <input type="hidden" name="notificationGuid" value="@n.Guid" />
+                        <input type="hidden" name="TypeFilter" value="@Model.TypeFilter" />
+                        <input type="hidden" name="UserFilter" value="@Model.UserFilter" />
+                        <input type="hidden" name="SeenFilter" value="@Model.SeenFilter" />
+                        <button type="submit" asp-page-handler="MarkAsSeen" class="btn btn-success">
+                            <i class="fas fa-check"></i> @_ls.Translate("Mark as seen")
+                        </button>
+                    </form>
                     }
                 </td>
             </tr>
@@ -164,6 +179,15 @@ _ls.Select(Model.Lang ==null ? "en" :Model.Lang );
         background: #6c757d;
         color: #fff;
         text-decoration: none;
+    }
+
+    .btn-success {
+        background: #198754;
+        color: #fff;
+    }
+
+    .mark-seen-form {
+        margin: 0;
     }
 
     .notifications-table {
