@@ -11,9 +11,9 @@
 }
 <div class="task-manager-container">
     <div class="header-section">
-        <h1 class="page-title">@await LanguageService.TranslateAsync("Task Manager")</h1>
+        <div><p class="page-eyebrow">@await LanguageService.TranslateAsync("Work management")</p><h1 class="page-title">@await LanguageService.TranslateAsync("Task Manager")</h1><p class="page-subtitle">@await LanguageService.TranslateAsync("Create, assign, and keep work moving.")</p></div>
         <button class="btn btn-primary btn-add-task" onclick="openAddModal()">
-            <span class="btn-icon">+</span> @await LanguageService.TranslateAsync("Add Task")
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> @await LanguageService.TranslateAsync("Add Task")
         </button>
     </div>
 
@@ -28,7 +28,7 @@
         @if (Model.Tasks == null || !Model.Tasks.Any())
         {
         <div class="empty-state">
-            <p>@await LanguageService.TranslateAsync("No tasks found. Create your first task!")</p>
+            <i class="bi bi-clipboard2-check empty-state-icon" aria-hidden="true"></i><h2>@await LanguageService.TranslateAsync("Nothing assigned yet")</h2><p>@await LanguageService.TranslateAsync("No tasks found. Create your first task!")</p><button class="btn btn-primary" type="button" onclick="openAddModal()"><i class="bi bi-plus-lg" aria-hidden="true"></i> @await LanguageService.TranslateAsync("Add Task")</button>
         </div>
         }
         else
@@ -84,7 +84,7 @@
         <div class="modal-content" onclick="event.stopPropagation()">
             <div class="modal-header">
                 <h2 id="modalTitle">@await LanguageService.TranslateAsync("Add Task")</h2>
-                <button class="modal-close" onclick="closeModal()">&times;</button>
+                <button type="button" class="modal-close" aria-label="Close" onclick="closeModal()">&times;</button>
             </div>
             <form method="post" asp-page-handler="Save">
                 <input type="hidden" name="Guid" id="taskGuid" />
@@ -187,7 +187,7 @@
         document.getElementById('taskProject').value = '';
         document.getElementById('taskDeadline').value = 24;
         document.getElementById('taskSortTag').value = '';
-        document.getElementById('taskModal').style.display = 'flex';
+        showModal();
     }
 
     function openEditModal(guid) {
@@ -202,15 +202,27 @@
         document.getElementById('taskProject').value = t.ProjectGuid || '';
         document.getElementById('taskDeadline').value = t.DeadlineHours;
         document.getElementById('taskSortTag').value = t.TaskSortTag || '';
-        document.getElementById('taskModal').style.display = 'flex';
+        showModal();
+    }
+
+    function showModal() {
+        const modal = document.getElementById('taskModal');
+        modal.style.display = 'flex';
+        document.body.classList.add('modal-open');
+        requestAnimationFrame(() => document.getElementById('taskContent').focus());
     }
 
     function closeModal() {
         document.getElementById('taskModal').style.display = 'none';
+        document.body.classList.remove('modal-open');
     }
 
     document.getElementById('taskModal').addEventListener('click', function (e) {
         if (e.target === this) closeModal();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && document.getElementById('taskModal').style.display !== 'none') closeModal();
     });
 </script>
 

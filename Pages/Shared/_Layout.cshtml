@@ -2,6 +2,8 @@
 @{
 var currentLang = Context.Request.Cookies["lang"] ?? "en";
 var htmlDir = currentLang == "ar" ? "rtl" : "ltr";
+var currentPath = Context.Request.Path.Value?.TrimEnd('/')?.ToLowerInvariant() ?? "";
+Func<string, string> activeNav = path => currentPath == path ? "active" : "";
 }
 <html lang="@currentLang" dir="@htmlDir">
 <head>
@@ -17,19 +19,20 @@ var htmlDir = currentLang == "ar" ? "rtl" : "ltr";
     <link rel="stylesheet" href="~/TeamPlanner.styles.css" asp-append-version="true"/>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to content</a>
 <header class="app-header">
     <nav class="app-nav container-fluid" aria-label="Main navigation">
         <a class="app-brand" asp-page="/Dashboard"><span class="brand-mark"><i class="bi bi-check2-square"></i></span><span>TeamPlanner</span></a>
         <button class="navbar-toggler app-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#appNavigation" aria-controls="appNavigation" aria-expanded="false" aria-label="Toggle navigation"><i class="bi bi-list"></i></button>
         <div class="collapse navbar-collapse" id="appNavigation">
             <div class="app-links">
-                <a asp-page="/AdminDashboard"><i class="bi bi-grid-1x2"></i><span>Overview</span></a><a asp-page="/TaskManager"><i class="bi bi-list-check"></i><span>Tasks</span></a><a asp-page="/ProjectManager"><i class="bi bi-kanban"></i><span>Projects</span></a><a asp-page="/UserManager"><i class="bi bi-people"></i><span>Team</span></a>
+                <a class="@activeNav("/admindashboard")" asp-page="/AdminDashboard" aria-current="@(currentPath == "/admindashboard" ? "page" : null)"><i class="bi bi-grid-1x2"></i><span>Overview</span></a><a class="@activeNav("/taskmanager")" asp-page="/TaskManager" aria-current="@(currentPath == "/taskmanager" ? "page" : null)"><i class="bi bi-list-check"></i><span>Tasks</span></a><a class="@activeNav("/projectmanager")" asp-page="/ProjectManager" aria-current="@(currentPath == "/projectmanager" ? "page" : null)"><i class="bi bi-kanban"></i><span>Projects</span></a><a class="@activeNav("/usermanager")" asp-page="/UserManager" aria-current="@(currentPath == "/usermanager" ? "page" : null)"><i class="bi bi-people"></i><span>Team</span></a>
             </div>
             <div class="app-tools"><div class="language-picker" aria-label="Language selector">@foreach (var language in new[] { "en", "tr", "ar" }) { <form method="post" asp-page-handler="SetLanguage"><input type="hidden" name="lang" value="@language"/><button type="submit" class="@(currentLang == language ? "active" : "")">@language.ToUpperInvariant()</button></form> }</div>@await Component.InvokeAsync("UserProfile")</div>
         </div>
     </nav>
 </header>
-<main class="app-main"><div class="app-page">@RenderBody()</div></main>
+<main id="main-content" class="app-main" tabindex="-1"><div class="app-page">@RenderBody()</div></main>
 <footer class="app-footer"><span>© 2026 TeamPlanner</span><span>Plan clearly. Move together.</span></footer>
 <link rel="stylesheet" href="~/css/app-overrides.css" asp-append-version="true"/>
 

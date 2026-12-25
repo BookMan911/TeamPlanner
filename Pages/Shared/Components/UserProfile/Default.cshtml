@@ -3,7 +3,7 @@
 
 <div class="user-profile-component">
     <!-- The Circular Trigger Button -->
-    <button class="profile-trigger-btn" aria-haspopup="true" aria-expanded="false">
+    <button class="profile-trigger-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Open account menu">
         <img src="@Model.ImageUrl" alt="Profile" class="profile-circle-img" />
     </button>
 
@@ -136,9 +136,13 @@
             triggerBtn.addEventListener('click', function (e) {
                 e.stopPropagation();
                 document.querySelectorAll('.user-profile-component.is-active').forEach(openComp => {
-                    if (openComp !== component) openComp.classList.remove('is-active');
+                    if (openComp !== component) {
+                        openComp.classList.remove('is-active');
+                        openComp.querySelector('.profile-trigger-btn').setAttribute('aria-expanded', 'false');
+                    }
                 });
                 component.classList.toggle('is-active');
+                triggerBtn.setAttribute('aria-expanded', component.classList.contains('is-active'));
             });
         });
 
@@ -146,6 +150,17 @@
             if (!e.target.closest('.user-profile-component')) {
                 document.querySelectorAll('.user-profile-component.is-active').forEach(comp => {
                     comp.classList.remove('is-active');
+                    comp.querySelector('.profile-trigger-btn').setAttribute('aria-expanded', 'false');
+                });
+            }
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.user-profile-component.is-active').forEach(comp => {
+                    comp.classList.remove('is-active');
+                    comp.querySelector('.profile-trigger-btn').setAttribute('aria-expanded', 'false');
+                    comp.querySelector('.profile-trigger-btn').focus();
                 });
             }
         });
