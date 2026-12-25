@@ -85,7 +85,7 @@ public class TeamPlannerService
         }
     }
 
-    public string getUniqeGuid()
+    public string GetUniqeGuid()
     {
         string guid = Guid.NewGuid().ToString();
         while (true)
@@ -104,6 +104,41 @@ public class TeamPlannerService
         return guid;
     }
     // ... existing user methods ...
+
+
+    public Tuple<Exception?, Type?> GetGuidObjectType(string guid)
+    {
+        try
+        {
+            if (this._tasks.ContainsKey(guid))
+            {
+                return new(null, typeof(JTask));
+            }
+            if (this._users_by_guid.ContainsKey(guid))
+            {
+                return new(null, typeof(JUser));
+            }
+            if (this._login_token_by_guid.ContainsKey(guid))
+            {
+                return new(null, typeof(JLoginToken));
+            }
+            if (this._projects_by_guid.ContainsKey(guid))
+            {
+                return new(null, typeof(JProject));
+            }
+            if (this._notification_by_guid.ContainsKey(guid))
+            {
+                return new(null, typeof(JNotification));
+            }
+
+            throw new Exception("Couldnt Find This Guid In All Dictionaries");
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return new(e, null);
+        }
+    }
 
     public Tuple<Exception?, Dictionary<string, JTask>.KeyCollection?> GetTasksGuids()
     {
@@ -160,7 +195,7 @@ public class TeamPlannerService
             this.NEW_TASK_ADDED?.Invoke(task);
 
             JNotification notification = new JNotification();
-            notification.Guid = this.getUniqeGuid();
+            notification.Guid = this.GetUniqeGuid();
             notification.IsPublic = false;
             notification.Date = DateTime.UtcNow.ToString("G");
             notification.Seen = false;
@@ -219,7 +254,7 @@ public class TeamPlannerService
 
 
             JNotification notification = new JNotification();
-            notification.Guid = this.getUniqeGuid();
+            notification.Guid = this.GetUniqeGuid();
             notification.IsPublic = false;
             notification.Date = DateTime.UtcNow.ToString("G");
             notification.Seen = false;
@@ -255,7 +290,7 @@ public class TeamPlannerService
 
 
             JNotification notification = new JNotification();
-            notification.Guid = this.getUniqeGuid();
+            notification.Guid = this.GetUniqeGuid();
             notification.IsPublic = false;
             notification.Date = DateTime.UtcNow.ToString("G");
             notification.Seen = false;
@@ -391,7 +426,7 @@ public class TeamPlannerService
                 return new ArgumentNullException(nameof(user));
 
             if (string.IsNullOrWhiteSpace(user.Guid))
-                user.Guid = this.getUniqeGuid();
+                user.Guid = this.GetUniqeGuid();
 
             if (this._users_by_guid.ContainsKey(user.Guid))
                 return new InvalidOperationException($"User with guid '{user.Guid}' already exists.");
@@ -716,7 +751,7 @@ public class TeamPlannerService
     {
         try
         {
-            report.Guid = this.getUniqeGuid();
+            report.Guid = this.GetUniqeGuid();
             report.UserGuid = user.Guid;
             report.TaskGuid = task.Guid;
             report.Date = DateTime.UtcNow.ToString("G");
@@ -731,7 +766,7 @@ public class TeamPlannerService
             }
 
             JNotification notification = new JNotification();
-            notification.Guid = this.getUniqeGuid();
+            notification.Guid = this.GetUniqeGuid();
             notification.IsPublic = false;
             notification.Date = DateTime.UtcNow.ToString("G");
             notification.Seen = false;
@@ -759,7 +794,7 @@ public class TeamPlannerService
     {
         try
         {
-            report.Guid = this.getUniqeGuid();
+            report.Guid = this.GetUniqeGuid();
             report.UserGuid = user.Guid;
             report.TaskGuid = task.Guid;
             //   report.Date = DateTime.UtcNow.ToString("G");

@@ -69,7 +69,7 @@ namespace YourApp.Pages
             if (error == null)
             {
                 JLoginToken loginToken = new();
-                loginToken.Guid = _planner.getUniqeGuid();
+                loginToken.Guid = _planner.GetUniqeGuid();
                 loginToken.UserGuid = user.Guid;
                 loginToken.ValidUntil = DateTime.Now.AddDays(30).ToString("G");
                 byte[] bytes = new byte[128];

@@ -150,7 +150,7 @@ public class UserManagerModel : PageModel
             var moderator = GetModeratorForAction();
             
             // 3. Use getUniqeGuid to avoid collision
-            NewUser.Guid = _plannerService.getUniqeGuid();
+            NewUser.Guid = _plannerService.GetUniqeGuid();
             NewUser.CreationDate = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss");
             
             if (NewUser.UserState == default)

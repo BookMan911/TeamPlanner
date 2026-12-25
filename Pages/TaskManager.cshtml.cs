@@ -132,7 +132,7 @@ public class TaskManagerModel : PageModel
 
             var task = new JTask
             {
-                Guid = string.IsNullOrWhiteSpace(guid) ? _plannerService.getUniqeGuid() : guid,
+                Guid = string.IsNullOrWhiteSpace(guid) ? _plannerService.GetUniqeGuid() : guid,
                 Content = content,
                 PriorityLevel = priorityLevel,
                 TaskState = taskState,

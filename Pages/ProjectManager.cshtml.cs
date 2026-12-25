@@ -54,7 +54,7 @@ namespace TeamPlanner.Web.Pages
             }
 
             // 3. Use plannerservice getUniqeGuid to avoid collision
-            NewProject.Guid = _plannerService.getUniqeGuid();
+            NewProject.Guid = _plannerService.GetUniqeGuid();
             NewProject.CreationDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
             NewProject.DeadLine = TimeSpan.FromDays(NewProjectDeadlineDays);
             
