@@ -68,6 +68,8 @@ public class AdminUpdates : PageModel
         if (notifErr == null && notifications != null)
         {
             IEnumerable<JNotification> query = notifications;
+            Console.WriteLine("Notifications Q size="+query.Count());
+            
 
             if (!string.IsNullOrWhiteSpace(TypeFilter))
             {
@@ -87,6 +89,7 @@ public class AdminUpdates : PageModel
             }
 
             Notifications = query.ToList();
+            Console.WriteLine("Notifications L size="+Notifications.Count());
         }
 
         return Page();

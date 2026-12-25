@@ -69,6 +69,12 @@ public class TeamPlannerService
                 var parsed = JsonConvert.DeserializeObject<JProject>(entry.Value);
                 this._projects_by_guid[parsed.Guid] = parsed;
             }
+            HashEntry[] notifications_entries = db.HashGetAll(RedisHelper.NotificationHashKey);
+            foreach (HashEntry entry in notifications_entries)
+            {
+                var parsed = JsonConvert.DeserializeObject<JNotification>(entry.Value);
+                this._notification_by_guid[parsed.Guid] = parsed;
+            }
 
             return null;
         }
