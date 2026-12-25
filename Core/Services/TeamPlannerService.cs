@@ -833,6 +833,31 @@ public class TeamPlannerService
         }
     }
 
+    public Exception? MarkNotificationAsSeen(string guid)
+    {
+        try
+        {
+            if (!this._notification_by_guid.TryGetValue(guid, out var notification))
+            {
+                return new KeyNotFoundException($"Notification '{guid}' was not found.");
+            }
+
+            notification.Seen = true;
+            this._notification_by_guid[guid] = notification;
+            this._connectionMultiplexer.GetDatabase().HashSet(
+                RedisHelper.NotificationHashKey,
+                guid,
+                JsonConvert.SerializeObject(notification));
+
+            return null;
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return e;
+        }
+    }
+
     public Exception? RemoveNotification(string guid)
     {
         try

@@ -104,6 +104,39 @@ public class AdminUpdates : PageModel
         return RedirectToPage();
     }
 
+    public IActionResult OnPostMarkAsSeen(string notificationGuid)
+    {
+        var (tokenErr, token) = LoginHelper.GetLoginTokenSessionID(this, _planner);
+        if (tokenErr != null)
+        {
+            return RedirectToPage("Login");
+        }
+
+        var (userErr, currentUser) = LoginHelper.GetUserFromLoginToken(token, _planner);
+        if (userErr != null)
+        {
+            return RedirectToPage("Login");
+        }
+
+        if (currentUser.UserType == UserType.USER)
+        {
+            return RedirectToPage("Dashboard");
+        }
+
+        var (notificationErr, notification) = _planner.GetNotificationByGuid(notificationGuid);
+        if (notificationErr == null && notification?.UserTarget == currentUser.Guid)
+        {
+            _planner.MarkNotificationAsSeen(notificationGuid);
+        }
+
+        return RedirectToPage(new
+        {
+            TypeFilter,
+            UserFilter,
+            SeenFilter
+        });
+    }
+
     public IActionResult OnPostLogout()
     {
         Response.Cookies.Delete(LoginHelper.LoginCookiesKey);
